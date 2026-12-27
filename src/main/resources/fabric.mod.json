@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "insaat",
+  "version": "1.0.0",
+  "name": "Insaat Modu",
+  "environment": "client",
+  "entrypoints": { "client": ["com.insaat.Insaat"] },
+  "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
+}
