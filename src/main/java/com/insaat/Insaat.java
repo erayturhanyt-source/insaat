@@ -118,7 +118,6 @@ public class Insaat implements ClientModInitializer {
                 mc.player.setYRot((float) Math.toDegrees(Math.atan2(dz, dx)) - 90);
                 mc.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, n, false));
-                mc.player.swing(InteractionHand.MAIN_HAND);
                 return;
             }
         }
