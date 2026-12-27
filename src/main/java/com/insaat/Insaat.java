@@ -14,6 +14,7 @@ import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -22,7 +23,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Insaat implements ClientModInitializer {
     static final String[] SHAPES = {"Duvar", "Zemin", "Oda (4 duvar)", "Dolu kutu"};
@@ -30,6 +33,8 @@ public class Insaat implements ClientModInitializer {
     static BlockPos a, b;
     static boolean building = false;
     static List<BlockPos> plan = new ArrayList<>(); // alttan üste sıralı
+    static Block chosen = null; // önizlemede ve inşaatta kullanılacak blok
+    static final Map<BlockPos, BlockState> fake = new LinkedHashMap<>(); // sahte blokların altındaki asıl haller
     private int ticks = 0;
 
     @Override
@@ -42,9 +47,13 @@ public class Insaat implements ClientModInitializer {
                 a = b = null;
                 building = false;
                 plan.clear();
+                fake.clear();
                 return;
             }
-            while (menu.consumeClick()) mc.gui.setScreen(new BuildMenu());
+            while (menu.consumeClick()) {
+                hidePreview();
+                mc.gui.setScreen(new BuildMenu());
+            }
             if (building && mc.gui.screen() == null && ++ticks % 4 == 0) placeNext(mc);
         });
 
@@ -62,7 +71,35 @@ public class Insaat implements ClientModInitializer {
         });
     }
 
+    // blokları sadece bu bilgisayarda koyulmuş gibi göster, sunucu bilmez
+    static void showPreview() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || chosen == null) return;
+        building = false;
+        for (BlockPos p : plan) {
+            BlockState old = mc.level.getBlockState(p);
+            if (!old.canBeReplaced() || mc.player.getBoundingBox().intersects(new AABB(p))) continue;
+            fake.put(p, old);
+            mc.level.setBlock(p, chosen.defaultBlockState(), 18);
+        }
+    }
+
+    static void hidePreview() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            fake.forEach((p, old) -> {
+                if (mc.level.getBlockState(p).is(chosen)) mc.level.setBlock(p, old, 18);
+            });
+        }
+        fake.clear();
+    }
+
+    static boolean wanted(net.minecraft.world.item.ItemStack stack) {
+        return stack.getItem() instanceof BlockItem item && (chosen == null || item.getBlock() == chosen);
+    }
+
     static void rebuild() {
+        hidePreview();
         plan = new ArrayList<>();
         building = false;
         if (a == null || b == null) return;
@@ -92,9 +129,9 @@ public class Insaat implements ClientModInitializer {
     }
 
     private void placeNext(Minecraft mc) {
-        if (!(mc.player.getMainHandItem().getItem() instanceof BlockItem) && !takeBlock(mc)) {
+        if (!wanted(mc.player.getMainHandItem()) && !takeBlock(mc)) {
             building = false;
-            mc.player.sendSystemMessage(Component.literal("§cHotbar'da blok kalmadı"));
+            mc.player.sendSystemMessage(Component.literal("§cSeçtiğin blok hotbar'da yok"));
             return;
         }
         Vec3 eye = mc.player.getEyePosition();
@@ -129,7 +166,7 @@ public class Insaat implements ClientModInitializer {
 
     private boolean takeBlock(Minecraft mc) {
         for (int i = 0; i < 9; i++) {
-            if (mc.player.getInventory().getItem(i).getItem() instanceof BlockItem) {
+            if (wanted(mc.player.getInventory().getItem(i))) {
                 mc.player.getInventory().setSelectedSlot(i);
                 return true;
             }

@@ -35,14 +35,25 @@ public class BuildMenu extends Screen {
             changed();
         });
         button(Insaat.building ? "Durdur" : "İnşaata başla (" + Insaat.plan.size() + " blok)", x, y + 104, 200, () -> {
+            Insaat.hidePreview();
             Insaat.building = !Insaat.building && !Insaat.plan.isEmpty();
             onClose();
         });
-        button("Temizle", x, y + 128, 200, () -> {
+        button("Blok: " + (Insaat.chosen == null ? "seçilmedi" : Insaat.chosen.getName().getString()), x, y + 128, 98,
+            () -> minecraft.gui.setScreen(new BlockMenu()));
+        button("Önizle", x + 102, y + 128, 98, () -> {
+            if (Insaat.chosen == null) {
+                minecraft.gui.setScreen(new BlockMenu());
+            } else {
+                Insaat.showPreview();
+                onClose();
+            }
+        });
+        button("Temizle", x, y + 152, 200, () -> {
             Insaat.a = Insaat.b = null;
             changed();
         });
-        button("Kapat", x, y + 152, 200, this::onClose);
+        button("Kapat", x, y + 176, 200, this::onClose);
     }
 
     private void changed() {
